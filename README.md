@@ -2,7 +2,7 @@
 
 <img src="docs/imagens/jarvis-hud-previa.png" alt="JARVIS HUD — assistente pessoal rodando num celular Android aposentado" width="420">
 
-# 🤖 Jarvis Para Celular
+# 🤖 Jarvis For Cell
 
 **Transforme um celular Android aposentado em um assistente de voz de bancada.**
 
@@ -124,7 +124,7 @@ Todas reagem à **amplitude real da voz** enquanto ele fala:
 ### Estrutura do repositório
 
 ```
-jarvis-para-celular/
+jarvis-for-cell/
 ├── app/
 │   ├── index.html            # casca única: caras, escuta, fila de áudio
 │   ├── jarvis-server.py      # servidor local (Python, biblioteca padrão)
@@ -177,8 +177,8 @@ No Termux do celular:
 
 ```bash
 pkg update && pkg install python git
-git clone https://github.com/Ganho-Real/jarvis-para-celular.git
-cd jarvis-para-celular
+git clone https://github.com/Ganho-Real/jarvis-for-cell.git
+cd jarvis-for-cell
 pip install -r requirements.txt
 python3 app/jarvis-server.py
 ```
@@ -284,8 +284,8 @@ fora do repositório.
 
 <div align="center">
 
-<img src="docs/imagens/jarvis-icone.png" alt="Ícone do Jarvis Para Celular" width="96">
+<img src="docs/imagens/jarvis-icone.png" alt="Ícone do Jarvis For Cell" width="96">
 
-**Jarvis Para Celular** — porque celular aposentado também merece uma segunda vida. 🤖
+**Jarvis For Cell** — porque celular aposentado também merece uma segunda vida. 🤖
 
 </div>
