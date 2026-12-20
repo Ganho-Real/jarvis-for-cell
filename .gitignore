@@ -1,0 +1,26 @@
+# Segredos e configuracao local: nunca vao para o repositorio
+.jarvis-nvidia-key
+.jarvis-config.json
+config.local.json
+*.key
+.env
+
+# Backups, logs e residuos do aparelho
+*.bak
+*.bak-*
+*.log
+*.mp3
+*.apk
+__pycache__/
+
+
+
+
+
+
+
+
+
+
+
+
