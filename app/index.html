@@ -1,0 +1,1231 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>JARVIS</title>
+<meta name="jarvis-shell-version" content="2026-12-19-legenda4">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#050200">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="JARVIS">
+<link rel="icon" type="image/png" sizes="64x64" href="/icons/favicon-64.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png">
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { height:100%; overflow:hidden; }
+  body {
+    background:radial-gradient(ellipse at 50% 42%, #2a1602 0%, #140a01 48%, #050200 100%);
+    font-family:"Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    cursor:pointer; user-select:none; color:#ffe3b3;
+  }
+  #name {
+    margin-top:2.2vmin; font-size:clamp(26px,6vmin,46px); font-weight:200;
+    letter-spacing:.55em; text-indent:.55em; color:#ffe9c4;
+    text-shadow:0 0 14px rgba(255,170,60,.9), 0 0 44px rgba(255,120,0,.55);
+  }
+  #status { margin-top:1.3vmin; font-size:clamp(11px,2.4vmin,15px); letter-spacing:.42em;
+    text-indent:.42em; text-transform:uppercase; color:rgba(255,200,130,.85); text-align:center; padding:0 16px; }
+  #line { margin-top:1.6vmin; font-size:clamp(14px,3vmin,20px); font-weight:300;
+    color:rgba(255,232,200,.92); text-align:center; padding:0 28px; max-width:760px; min-height:1.45em; }
+
+  /* ===== Legenda cinematografica: frase por frase, some apos falar ===== */
+  #line { position:fixed; left:50%; bottom:calc(13vh + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%) translateY(8px);
+    z-index:15; width:min(92vw,760px); margin:0; padding:12px 18px 15px; pointer-events:none;
+    background:rgba(0,0,0,.55); border-radius:12px; backdrop-filter:blur(3px);
+    font-size:clamp(16px,3vmin,21px); line-height:1.45; max-height:calc(2.9em + 30px); font-weight:400; color:#fff;
+    text-shadow:0 1px 3px #000, 0 0 12px rgba(0,0,0,.8);
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+    opacity:0; transition:opacity .45s ease, transform .45s ease; }
+  #line.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  #heard { position:fixed; left:50%; bottom:calc(13vh + 104px + env(safe-area-inset-bottom, 0px)); transform:translateX(-50%);
+    z-index:15; width:min(88vw,680px); text-align:center; pointer-events:none;
+    font-size:clamp(13px,2.6vmin,17px); font-style:italic; color:rgba(255,255,255,.75);
+    text-shadow:0 1px 3px #000; display:-webkit-box; -webkit-line-clamp:2;
+    -webkit-box-orient:vertical; overflow:hidden;
+    opacity:0; transition:opacity .4s ease; }
+  #heard.show { opacity:1; }
+  #hint { position:fixed; bottom:16px; left:0; right:0; text-align:center;
+    font-size:11px; letter-spacing:.28em; color:rgba(255,190,110,.42); text-transform:uppercase; }
+  #setup { position:fixed; top:18px; left:0; right:0; text-align:center; display:none;
+    color:#ffe9c4; text-shadow:0 0 14px rgba(255,170,60,.9); z-index:5; }
+  #setup .code { font-size:clamp(34px,8vmin,58px); letter-spacing:.3em; text-indent:.3em; font-weight:200; }
+  #setup .lbl { font-size:12px; letter-spacing:.3em; text-transform:uppercase; color:rgba(255,200,130,.85); }
+  #gear { position:fixed; right:14px; bottom:14px; width:72px; height:72px; border-radius:50%;
+    border:1px solid rgba(255,190,110,.55); background:rgba(40,20,2,.55); color:#ffd9a0;
+    font-size:34px; z-index:20; cursor:pointer; }
+  #panel { position:fixed; inset:0; z-index:30; display:none; overflow-y:auto;
+    background:rgba(8,4,0,.96); padding:22px 18px 40px; cursor:default; }
+  #panel h2 { font-weight:200; letter-spacing:.4em; color:#ffe9c4; margin-bottom:14px; }
+  #panel .card { max-width:560px; margin:0 auto 16px; border:1px solid rgba(255,190,110,.35);
+    border-radius:14px; padding:18px; background:rgba(42,22,2,.55); }
+  #panel label { display:block; margin:14px 0 6px; color:#ffd9a0; font-size:15px; }
+  #panel select, #panel input[type=password], #panel input[type=text] { width:100%; padding:14px;
+    font-size:17px; border-radius:10px; border:1px solid rgba(255,190,110,.5);
+    background:#140a01; color:#ffe9c4; }
+  #panel input[type=range] { width:100%; height:44px; accent-color:#ffb14e; }
+  #panel button.big { width:100%; padding:16px; margin-top:14px; font-size:18px; border:0;
+    border-radius:12px; background:#c97a12; color:#fff7ea; cursor:pointer; }
+  #panel button.ghost { background:transparent; border:1px solid rgba(255,190,110,.6); color:#ffd9a0; }
+  #pinDots { font-size:34px; letter-spacing:.4em; text-align:center; min-height:44px; color:#ffe9c4; }
+  .pad { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; max-width:360px; margin:10px auto; }
+  .pad button { padding:20px 0; font-size:26px; border-radius:14px; cursor:pointer;
+    border:1px solid rgba(255,190,110,.45); background:rgba(42,22,2,.8); color:#ffe9c4; }
+  #cfgMsg { min-height:1.5em; color:#ffd9a0; text-align:center; margin-top:10px; }
+  .row { display:flex; align-items:center; justify-content:space-between; gap:14px; }
+  .switch { width:76px; height:44px; border-radius:24px; border:1px solid rgba(255,190,110,.6);
+    background:#2a1602; color:#ffd9a0; font-size:15px; cursor:pointer; flex:none; }
+  .switch.on { background:#c97a12; color:#fff7ea; }
+  .stat { color:rgba(255,225,190,.92); line-height:1.65; font-size:16px; word-break:break-word; }
+
+  /* ===== Caras do JARVIS (dourada / reator azul / Ultron) ===== */
+  #faceWrap { position:relative; width:min(84vmin,620px); aspect-ratio:1; }
+  .faceLayer { position:absolute; inset:0; width:100%; height:100%; display:none; }
+  body[data-face="dourada"] #sphere { display:block; }
+  body[data-face="azul"] #reactor { display:block; }
+  body[data-face="ultron"] #ultronFace { display:block; }
+  #sphere { position:absolute; inset:0; width:100%; height:100%; }
+  body[data-face="azul"] { background:radial-gradient(ellipse at 50% 42%, #06283d 0%, #03141f 45%, #01070c 100%); color:#bfeaff; }
+  body[data-face="azul"] #name { color:#d8f4ff; text-shadow:0 0 14px rgba(90,205,255,.95), 0 0 44px rgba(0,150,255,.6); }
+  body[data-face="azul"] #status { color:rgba(150,220,255,.85); }
+  body[data-face="azul"] #line { color:rgba(205,240,255,.9); }
+  body[data-face="azul"] #hint { color:rgba(120,200,245,.42); }
+  body[data-face="ultron"] { background:radial-gradient(ellipse at 50% 42%, #2a0202 0%, #120101 50%, #000 100%); color:#ffb3b3; }
+  body[data-face="ultron"] #name { color:#ff6b6b; font-family:ui-monospace,Menlo,Consolas,monospace;
+    text-shadow:0 0 14px rgba(255,40,40,.95), 0 0 44px rgba(255,0,0,.6); }
+  body[data-face="ultron"] #status { color:rgba(255,120,120,.9); }
+  body[data-face="ultron"] #line { color:rgba(255,170,170,.9); }
+  body[data-face="ultron"] #hint { color:rgba(255,120,120,.45); }
+  #reactor svg { width:100%; height:100%; overflow:visible;
+    filter:drop-shadow(0 0 18px rgba(60,190,255,.55)) drop-shadow(0 0 60px rgba(0,140,255,.30)); }
+  .spin-a { transform-origin:50% 50%; animation:spin 46s linear infinite; }
+  .spin-b { transform-origin:50% 50%; animation:spinr 30s linear infinite; }
+  .spin-c { transform-origin:50% 50%; animation:spin 18s linear infinite; }
+  .spin-d { transform-origin:50% 50%; animation:spinr 64s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  @keyframes spinr { to { transform:rotate(-360deg); } }
+  body.listening .spin-a { animation-duration:9s; }
+  body.listening .spin-b { animation-duration:6s; }
+  body.listening .spin-c { animation-duration:3.5s; }
+  body.listening #reactor svg { filter:drop-shadow(0 0 30px rgba(90,215,255,.95)) drop-shadow(0 0 90px rgba(0,160,255,.55)); }
+  #reactorCore { transform-origin:50% 50%; }
+  .uring { position:absolute; inset:0; border-radius:50%; border:2px solid rgba(255,40,40,.35);
+    box-shadow:0 0 60px rgba(255,0,0,.25), inset 0 0 80px rgba(255,0,0,.12); animation:spin 40s linear infinite; }
+  .uring2 { inset:7%; border-style:dashed; border-color:rgba(255,70,70,.25); animation:spinr 26s linear infinite; }
+  .uring3 { inset:15%; border-color:rgba(255,40,40,.18); animation:spin 60s linear infinite; }
+  #ucore { position:absolute; inset:24%; border-radius:50%;
+    background:radial-gradient(circle at 50% 42%, #3a0505 0%, #160202 55%, #000 100%);
+    box-shadow:0 0 90px rgba(255,20,20,.35), inset 0 0 60px rgba(255,0,0,.25); }
+  body.listening #ucore { box-shadow:0 0 120px rgba(255,60,60,.8), inset 0 0 80px rgba(255,0,0,.55); }
+  .ueye { position:absolute; top:38%; width:17%; height:5.5%; border-radius:50%;
+    background:#ff2a2a; box-shadow:0 0 26px #ff0000, 0 0 60px rgba(255,0,0,.8); transform:rotate(-8deg); }
+  .ueye.l { left:24%; } .ueye.r { right:24%; transform:rotate(8deg); }
+  #umouth { position:absolute; left:50%; top:62%; transform:translateX(-50%);
+    display:flex; gap:7px; align-items:flex-end; height:14%; }
+  #umouth i { display:block; width:5px; background:#ff3b3b; border-radius:3px;
+    box-shadow:0 0 14px rgba(255,0,0,.9); height:22%; }
+
+  /* ===== Cara JARVIS HUD (referencia azul Homem de Ferro) + cores ===== */
+  body[data-face="hud"] #hudFace { display:block; }
+  body[data-face="hud"] { background:radial-gradient(ellipse at 50% 40%, var(--hud-bg) 0%, #010409 55%, #000 100%); color:var(--hud-soft); }
+  body[data-face="hud"] #faceWrap { width:min(97vw,72vh,640px); }
+  body[data-face="hud"] #name { display:none; }
+  body[data-face="hud"] #status { color:var(--hud-soft); }
+  body[data-face="hud"] #line { color:#eaf7ff; }
+  body[data-face="hud"] #hint { color:var(--hud-dim); }
+  body[data-face="hud"] #gear { border-color:var(--hud-main); color:var(--hud-soft); background:rgba(0,10,20,.55); }
+  body { --hud-rgb:47,185,255; --hud-main:#2fb9ff; --hud-bright:#bdefff; --hud-soft:rgba(170,225,255,.92);
+         --hud-dim:rgba(120,200,245,.45); --hud-bg:#062a45; --hud-panel:rgba(10,60,100,.38); }
+  body[data-hudcolor="dourado"] { --hud-rgb:255,177,78; --hud-main:#ffb14e; --hud-bright:#ffe9c4; --hud-soft:rgba(255,220,170,.92);
+         --hud-dim:rgba(255,190,110,.45); --hud-bg:#3a2002; --hud-panel:rgba(90,52,4,.38); }
+  body[data-hudcolor="vermelho"] { --hud-rgb:255,64,64; --hud-main:#ff4040; --hud-bright:#ffd2d2; --hud-soft:rgba(255,190,190,.92);
+         --hud-dim:rgba(255,130,130,.45); --hud-bg:#3a0505; --hud-panel:rgba(100,10,10,.38); }
+  body[data-hudcolor="verde"] { --hud-rgb:47,224,122; --hud-main:#2fe07a; --hud-bright:#c9ffe0; --hud-soft:rgba(180,255,210,.92);
+         --hud-dim:rgba(130,240,180,.45); --hud-bg:#04331a; --hud-panel:rgba(6,80,40,.38); }
+  body[data-hudcolor="roxo"] { --hud-rgb:176,107,255; --hud-main:#b06bff; --hud-bright:#ecd9ff; --hud-soft:rgba(225,200,255,.92);
+         --hud-dim:rgba(200,160,255,.45); --hud-bg:#26084a; --hud-panel:rgba(64,20,110,.38); }
+  body[data-hudcolor="ciano"] { --hud-rgb:34,230,224; --hud-main:#22e6e0; --hud-bright:#ccfffc; --hud-soft:rgba(185,255,250,.92);
+         --hud-dim:rgba(130,240,235,.45); --hud-bg:#03383a; --hud-panel:rgba(4,80,84,.38); }
+  #hudFace { overflow:visible; }
+  #hudFace .beam { position:absolute; left:50%; top:-14%; bottom:-6%; width:3px; transform:translateX(-50%);
+    background:linear-gradient(to bottom, transparent, var(--hud-main) 22%, var(--hud-bright) 50%, var(--hud-main) 78%, transparent);
+    opacity:.55; filter:blur(.4px); box-shadow:0 0 18px var(--hud-main); }
+  #hudSphere { position:absolute; left:50%; top:50%; width:62%; aspect-ratio:1; transform:translate(-50%,-50%);
+    border-radius:50%; border:2px solid var(--hud-main);
+    background:
+      radial-gradient(circle at 50% 38%, var(--hud-bright) 0%, transparent 42%),
+      radial-gradient(circle at 50% 50%, var(--hud-panel) 0%, rgba(0,0,0,.55) 78%);
+    box-shadow:0 0 42px var(--hud-main), inset 0 0 60px var(--hud-panel), inset 0 -18px 42px rgba(0,0,0,.7);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; overflow:hidden; }
+  #hudSphere::before { content:""; position:absolute; inset:6%; border-radius:50%;
+    border:1px dashed var(--hud-dim); animation:spin 50s linear infinite; }
+  #hudSphere::after { content:""; position:absolute; left:8%; right:8%; top:50%; height:1px;
+    background:var(--hud-dim); box-shadow:0 -9vmin 0 var(--hud-dim), 0 9vmin 0 var(--hud-dim); opacity:.5; }
+  #hudName { position:relative; z-index:2; font-size:clamp(30px,9vmin,58px); font-weight:600;
+    letter-spacing:.24em; text-indent:.24em; color:#fff;
+    text-shadow:0 0 12px var(--hud-main), 0 0 38px var(--hud-main); }
+  #hudSub { position:relative; z-index:2; margin-top:4px; font-size:clamp(9px,2.2vmin,13px);
+    letter-spacing:.3em; text-indent:.3em; text-transform:uppercase; color:var(--hud-soft); }
+  .hudRing { position:absolute; left:50%; top:50%; border-radius:50%; pointer-events:none; }
+  .hudRing.r1 { width:76%; aspect-ratio:1; transform:translate(-50%,-50%);
+    border:3px solid transparent; border-top-color:var(--hud-main); border-bottom-color:var(--hud-main);
+    animation:hudSpin 26s linear infinite; filter:drop-shadow(0 0 10px var(--hud-main)); }
+  .hudRing.r2 { width:86%; aspect-ratio:1; transform:translate(-50%,-50%);
+    border:2px dashed var(--hud-dim); animation:hudSpinR 40s linear infinite; }
+  .hudRing.r3 { width:95%; aspect-ratio:1; transform:translate(-50%,-50%);
+    border:5px solid transparent; border-left-color:var(--hud-main); border-right-color:var(--hud-bright);
+    animation:hudSpin 16s linear infinite; opacity:.85; filter:drop-shadow(0 0 12px var(--hud-main)); }
+  @keyframes hudSpin { to { transform:translate(-50%,-50%) rotate(360deg); } }
+  @keyframes hudSpinR { to { transform:translate(-50%,-50%) rotate(-360deg); } }
+  body.listening .hudRing.r1 { animation-duration:7s; }
+  body.listening .hudRing.r3 { animation-duration:4.5s; }
+  body.listening #hudSphere { box-shadow:0 0 70px var(--hud-main), inset 0 0 80px var(--hud-panel); }
+  .hudPanel { position:absolute; width:27%; padding:8px 9px; border-radius:8px; z-index:3;
+    border:1px solid var(--hud-dim); background:var(--hud-panel);
+    box-shadow:0 0 18px rgba(0,0,0,.5), inset 0 0 22px rgba(0,0,0,.35);
+    backdrop-filter:blur(2px); color:var(--hud-soft); font-size:10px; letter-spacing:.14em; }
+  .hudPanel.tl { left:-2%; top:3%; transform:perspective(300px) rotateY(14deg); }
+  .hudPanel.tr { right:-2%; top:3%; transform:perspective(300px) rotateY(-14deg); }
+  .hudPanel.bl { left:-2%; bottom:5%; transform:perspective(300px) rotateY(14deg); }
+  .hudPanel.br { right:-2%; bottom:5%; transform:perspective(300px) rotateY(-14deg); }
+  .hudPanel .bar { height:5px; border-radius:3px; margin:5px 0; background:var(--hud-dim); }
+  .hudPanel .bar.fill { background:var(--hud-main); box-shadow:0 0 8px var(--hud-main); }
+  .hudPanel .row2 { display:flex; align-items:center; gap:6px; margin:5px 0; }
+  .hudPanel .chk { width:11px; height:11px; flex:none; border:1px solid var(--hud-main); border-radius:3px;
+    color:var(--hud-bright); font-size:9px; line-height:11px; text-align:center; }
+  #hudWave { display:flex; align-items:center; gap:2px; height:34px; }
+  #hudWave i { flex:1; background:var(--hud-main); border-radius:2px; height:18%;
+    box-shadow:0 0 6px var(--hud-main); }
+  .hudFloor { position:absolute; left:50%; bottom:-9%; width:88%; aspect-ratio:3.4; transform:translateX(-50%);
+    border-radius:50%; border:2px solid var(--hud-main); opacity:.8;
+    box-shadow:0 0 26px var(--hud-main), inset 0 0 30px var(--hud-panel); }
+  .hudFloor.f2 { width:62%; bottom:-6.5%; border-style:dashed; border-color:var(--hud-dim); box-shadow:none; }
+  .hudFloor.f3 { width:38%; bottom:-4%; }
+
+  /* ===== HUD profundidade: camadas, parallax, volume ===== */
+  #hudFace { --px:0; --py:0; perspective:900px; }
+  body[data-face="hud"]::after { content:""; position:fixed; inset:0; pointer-events:none; z-index:4;
+    background:radial-gradient(ellipse at 50% 46%, transparent 52%, rgba(0,0,0,.55) 88%, rgba(0,0,0,.88) 100%); }
+  .hudBg { position:absolute; inset:-16% -22%; z-index:0; pointer-events:none;
+    transform:translate(calc(var(--px)*-14px), calc(var(--py)*-10px));
+    background:
+      radial-gradient(circle at 50% 42%, rgba(var(--hud-rgb),.20), transparent 46%),
+      radial-gradient(rgba(var(--hud-rgb),.34) 1px, transparent 1.6px);
+    background-size:100% 100%, 34px 34px;
+    -webkit-mask-image:radial-gradient(ellipse at 50% 48%, #000 30%, transparent 78%);
+            mask-image:radial-gradient(ellipse at 50% 48%, #000 30%, transparent 78%);
+    opacity:.75; }
+  .hudHalo { position:absolute; left:50%; top:50%; width:104%; aspect-ratio:1; z-index:0;
+    transform:translate(calc(-50% + var(--px)*-8px), calc(-50% + var(--py)*-6px));
+    border-radius:50%; pointer-events:none;
+    background:radial-gradient(circle, rgba(var(--hud-rgb),.30) 0%, rgba(var(--hud-rgb),.12) 42%, transparent 68%);
+    filter:blur(6px); animation:hudBreathe 5.5s ease-in-out infinite; }
+  @keyframes hudBreathe { 0%,100% { opacity:.65; } 50% { opacity:1; } }
+  body.listening .hudHalo { animation-duration:1.8s; }
+  .hudParticles { position:absolute; inset:-6% -4%; z-index:1; overflow:hidden; pointer-events:none;
+    transform:translate(calc(var(--px)*-22px), calc(var(--py)*-14px));
+    -webkit-mask-image:linear-gradient(to top, transparent, #000 18%, #000 82%, transparent);
+            mask-image:linear-gradient(to top, transparent, #000 18%, #000 82%, transparent); }
+  .hudParticles i { position:absolute; bottom:-4%; border-radius:50%;
+    background:rgba(var(--hud-rgb),.9); box-shadow:0 0 8px rgba(var(--hud-rgb),.95), 0 0 18px rgba(var(--hud-rgb),.5);
+    animation:hudRise linear infinite; }
+  @keyframes hudRise { from { transform:translateY(0); opacity:0; } 12% { opacity:1; }
+    82% { opacity:.85; } to { transform:translateY(-112vh); opacity:0; } }
+  /* chao em perspectiva com grade e reflexo */
+  .hudGrid { position:absolute; left:50%; bottom:-24%; width:190%; height:58%; z-index:0;
+    transform:translateX(calc(-50% + var(--px)*-10px)) rotateX(74deg); transform-origin:50% 100%;
+    background:
+      repeating-linear-gradient(to right, rgba(var(--hud-rgb),.38) 0 1px, transparent 1px 46px),
+      repeating-linear-gradient(to top, rgba(var(--hud-rgb),.38) 0 1px, transparent 1px 46px);
+    -webkit-mask-image:linear-gradient(to top, #000 8%, transparent 88%);
+            mask-image:linear-gradient(to top, #000 8%, transparent 88%);
+    opacity:.55; pointer-events:none; }
+  .hudReflect { position:absolute; left:50%; bottom:-13%; width:66%; aspect-ratio:3.1; z-index:1;
+    transform:translateX(calc(-50% + var(--px)*-6px)); border-radius:50%; pointer-events:none;
+    background:radial-gradient(ellipse, rgba(var(--hud-rgb),.5) 0%, rgba(var(--hud-rgb),.16) 45%, transparent 72%);
+    filter:blur(10px); animation:hudBreathe 5.5s ease-in-out infinite; }
+  .hudFloor { z-index:1; }
+  .hudFloor { box-shadow:0 0 26px rgba(var(--hud-rgb),.8), 0 14px 34px rgba(0,0,0,.65), inset 0 0 30px rgba(var(--hud-rgb),.22); }
+  /* esfera com volume */
+  #hudSphere { z-index:2;
+    background:
+      radial-gradient(circle at 34% 26%, rgba(255,255,255,.95) 0%, rgba(255,255,255,.35) 9%, transparent 26%),
+      radial-gradient(circle at 50% 40%, rgba(var(--hud-rgb),.42) 0%, transparent 52%),
+      radial-gradient(circle at 50% 118%, rgba(var(--hud-rgb),.5) 0%, transparent 46%),
+      radial-gradient(circle at 50% 50%, rgba(0,0,0,.18) 52%, rgba(0,0,0,.72) 88%, rgba(0,0,0,.9) 100%),
+      radial-gradient(circle at 50% 50%, var(--hud-panel) 0%, rgba(0,0,0,.55) 78%);
+    box-shadow:0 34px 60px rgba(0,0,0,.72), 0 0 54px rgba(var(--hud-rgb),.75),
+      inset 0 0 64px rgba(var(--hud-rgb),.30), inset 0 -30px 52px rgba(0,0,0,.78),
+      inset 14px 18px 44px rgba(255,255,255,.14), inset -16px -10px 40px rgba(var(--hud-rgb),.22); }
+  body.listening #hudSphere { box-shadow:0 34px 60px rgba(0,0,0,.72), 0 0 86px rgba(var(--hud-rgb),.95),
+      inset 0 0 84px rgba(var(--hud-rgb),.42), inset 0 -30px 52px rgba(0,0,0,.78),
+      inset 14px 18px 44px rgba(255,255,255,.18); }
+  .hudGlobe { position:absolute; inset:3%; border-radius:50%; overflow:hidden; pointer-events:none; opacity:.8;
+    background:
+      repeating-radial-gradient(circle at 50% 50%, transparent 0 11%, rgba(var(--hud-rgb),.20) 11% calc(11% + 1px)),
+      repeating-linear-gradient(to right, transparent 0 13%, rgba(var(--hud-rgb),.13) 13% calc(13% + 1px)),
+      repeating-linear-gradient(to bottom, transparent 0 13%, rgba(var(--hud-rgb),.13) 13% calc(13% + 1px));
+    -webkit-mask-image:radial-gradient(circle, #000 58%, transparent 74%);
+            mask-image:radial-gradient(circle, #000 58%, transparent 74%);
+    animation:hudGlobeDrift 26s linear infinite; }
+  @keyframes hudGlobeDrift { from { background-position:0 0,0 0,0 0; } to { background-position:0 0,120px 0,0 0; } }
+  .hudGloss { position:absolute; left:16%; top:7%; width:46%; height:30%; border-radius:50%;
+    transform:rotate(-24deg); pointer-events:none; filter:blur(7px);
+    background:radial-gradient(ellipse, rgba(255,255,255,.75), rgba(255,255,255,0) 70%); }
+  .hudRim { position:absolute; inset:0; border-radius:50%; pointer-events:none;
+    box-shadow:inset 0 0 0 2px rgba(var(--hud-rgb),.85), inset 0 0 26px rgba(var(--hud-rgb),.55),
+      inset -22px -18px 44px rgba(var(--hud-rgb),.35); }
+  #hudName { text-shadow:0 2px 0 rgba(0,0,0,.45), 0 0 14px rgba(var(--hud-rgb),.95), 0 0 44px rgba(var(--hud-rgb),.8); }
+  /* aneis em planos diferentes: atras e na frente da esfera */
+  .hudRing { z-index:1; }
+  .hudRing.r0 { width:108%; aspect-ratio:1; transform:translate(-50%,-50%);
+    border:1px solid rgba(var(--hud-rgb),.30); animation:hudSpinR 70s linear infinite; }
+  .hudRing.r4 { width:70%; aspect-ratio:1; z-index:3; transform:translate(-50%,-50%) rotate(18deg);
+    border:4px solid transparent; border-bottom-color:rgba(var(--hud-rgb),.95);
+    border-left-color:rgba(var(--hud-rgb),.35);
+    filter:drop-shadow(0 6px 14px rgba(0,0,0,.6)) drop-shadow(0 0 12px rgba(var(--hud-rgb),.8));
+    animation:hudFrontArc 13s ease-in-out infinite alternate; }
+  @keyframes hudFrontArc { from { transform:translate(-50%,-50%) rotate(4deg); }
+    to { transform:translate(-50%,-50%) rotate(38deg); } }
+  body.listening .hudRing.r4 { animation-duration:4s; }
+  #hudFace .beam { z-index:1; width:5px;
+    background:linear-gradient(to bottom, transparent, rgba(var(--hud-rgb),.75) 20%, #fff 50%, rgba(var(--hud-rgb),.75) 80%, transparent);
+    box-shadow:0 0 26px rgba(var(--hud-rgb),.95), 0 0 64px rgba(var(--hud-rgb),.5); }
+  /* paineis de vidro holografico com flutuacao e parallax */
+  .hudPanel { z-index:5; backdrop-filter:blur(7px) saturate(1.5); -webkit-backdrop-filter:blur(7px) saturate(1.5);
+    background:linear-gradient(150deg, rgba(var(--hud-rgb),.30), rgba(0,0,0,.42) 58%, rgba(var(--hud-rgb),.16));
+    border:1px solid rgba(var(--hud-rgb),.62);
+    box-shadow:0 22px 38px rgba(0,0,0,.62), 0 0 22px rgba(var(--hud-rgb),.34),
+      inset 0 1px 0 rgba(255,255,255,.4), inset 0 0 26px rgba(var(--hud-rgb),.16);
+    text-shadow:0 1px 6px rgba(0,0,0,.7); }
+  .hudPanel::before { content:""; position:absolute; inset:0; border-radius:8px; pointer-events:none;
+    background:linear-gradient(115deg, rgba(255,255,255,.28), transparent 42%); }
+  .hudPanel.tl { transform:translate(calc(var(--px)*16px), calc(var(--py)*12px)) perspective(420px) rotateY(16deg) rotateX(-4deg);
+    animation:hudFloat 6.5s ease-in-out infinite; }
+  .hudPanel.tr { transform:translate(calc(var(--px)*16px), calc(var(--py)*12px)) perspective(420px) rotateY(-16deg) rotateX(-4deg);
+    animation:hudFloat 7.4s ease-in-out -2s infinite; }
+  .hudPanel.bl { transform:translate(calc(var(--px)*20px), calc(var(--py)*15px)) perspective(420px) rotateY(16deg) rotateX(5deg);
+    animation:hudFloat 7s ease-in-out -4s infinite; }
+  .hudPanel.br { transform:translate(calc(var(--px)*20px), calc(var(--py)*15px)) perspective(420px) rotateY(-16deg) rotateX(5deg);
+    animation:hudFloat 6.1s ease-in-out -1s infinite; }
+  @keyframes hudFloat { 0%,100% { margin-top:0; } 50% { margin-top:-7px; } }
+  .thumb.hud { background:radial-gradient(circle,#fff 0%,#9fdcff 34%,#1288d8 62%,#04182b 100%);
+    border:3px solid #2fb9ff; box-shadow:0 0 22px rgba(60,190,255,.85); }
+  .thumb.hud::before { content:""; position:absolute; inset:-9px; border-radius:50%;
+    border:2px solid transparent; border-top-color:#2fb9ff; border-bottom-color:#2fb9ff; }
+  /* seletor de cores */
+  .colorGrid { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-top:8px; }
+  .colorCard { border:1px solid rgba(255,190,110,.4); border-radius:12px; padding:12px 6px 10px;
+    background:rgba(20,10,1,.6); color:#ffe9c4; cursor:pointer; text-align:center; font-size:13px; }
+  .colorCard.active { border:2px solid #ffb14e; background:rgba(80,44,4,.75); }
+  .colorCard .sw { width:44px; height:44px; margin:0 auto 8px; border-radius:50%; }
+  /* cartoes de cara/voz nas configuracoes */
+  .optGrid { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-top:8px; }
+  .optCard { border:1px solid rgba(255,190,110,.4); border-radius:12px; padding:12px 6px 10px;
+    background:rgba(20,10,1,.6); color:#ffe9c4; cursor:pointer; text-align:center; font-size:13px; }
+  .optCard.active { border:2px solid #ffb14e; background:rgba(80,44,4,.75); }
+  .optCard .thumb { width:64px; height:64px; margin:0 auto 8px; border-radius:50%; position:relative; }
+  .thumb.dourada { background:radial-gradient(circle,#fff3d6 0%,#ffbe5a 30%,#c96a00 62%,#2a1602 100%);
+    box-shadow:0 0 22px rgba(255,150,30,.8); }
+  .thumb.azul { background:radial-gradient(circle,#ffffff 0%,#bdefff 32%,#37b6ff 58%,#06283d 78%);
+    border:5px dashed #4fc6ff; box-shadow:0 0 22px rgba(60,190,255,.8); }
+  .thumb.ultron { background:radial-gradient(circle at 50% 42%,#3a0505,#000 75%);
+    border:2px solid rgba(255,60,60,.7); box-shadow:0 0 22px rgba(255,0,0,.6); }
+  .thumb.ultron::before,.thumb.ultron::after { content:""; position:absolute; top:36%;
+    width:26%; height:9%; border-radius:50%; background:#ff2a2a; box-shadow:0 0 12px #ff0000; }
+  .thumb.ultron::before { left:14%; transform:rotate(-8deg); }
+  .thumb.ultron::after { right:14%; transform:rotate(8deg); }
+  .voiceRow { display:flex; align-items:center; gap:10px; border:1px solid rgba(255,190,110,.4);
+    border-radius:12px; padding:12px; margin-top:10px; background:rgba(20,10,1,.6); cursor:pointer; }
+  .voiceRow.active { border:2px solid #ffb14e; background:rgba(80,44,4,.75); }
+  .voiceRow .vname { flex:1; color:#ffe9c4; font-size:16px; }
+  .voiceRow .vdesc { display:block; color:rgba(255,210,160,.75); font-size:13px; margin-top:2px; }
+  .voiceRow button { padding:12px 16px; border-radius:10px; border:1px solid rgba(255,190,110,.6);
+    background:transparent; color:#ffd9a0; font-size:15px; cursor:pointer; flex:none; }
+  .badge { display:block; margin-top:4px; font-size:11px; letter-spacing:.18em;
+    text-transform:uppercase; color:#ffb14e; }
+
+  #waking { position:fixed; inset:0; z-index:60; display:none; flex-direction:column;
+    align-items:center; justify-content:center; gap:18px; text-align:center; padding:24px;
+    background:radial-gradient(ellipse at 50% 42%, #2a1602 0%, #140a01 48%, #050200 100%); }
+  #waking .orb { width:120px; height:120px; border-radius:50%;
+    background:radial-gradient(circle, #fff3d6 0%, #ffb14e 38%, rgba(255,120,0,.25) 68%, transparent 72%);
+    animation:wakePulse 1.6s ease-in-out infinite; }
+  @keyframes wakePulse { 0%,100% { transform:scale(.88); opacity:.75; } 50% { transform:scale(1.08); opacity:1; } }
+  #waking h1 { font-weight:200; letter-spacing:.4em; text-indent:.4em; color:#ffe9c4;
+    text-shadow:0 0 14px rgba(255,170,60,.9); font-size:clamp(20px,5vmin,32px); }
+  #waking p { color:rgba(255,220,170,.9); font-size:16px; max-width:420px; line-height:1.55; }
+</style>
+</head>
+<body data-face="dourada" data-hudcolor="azul">
+  <div id="setup"><div class="lbl">Código de configuração</div><div class="code" id="setupCode"></div></div>
+  <div id="faceWrap">
+  <canvas id="sphere" class="faceLayer" aria-label="Rede neural holográfica do JARVIS"></canvas>
+  <div id="reactor" class="faceLayer" aria-label="Reator arc do JARVIS">
+    <svg viewBox="0 0 400 400">
+      <defs>
+        <radialGradient id="coreGrad" cx="50%" cy="50%" r="50%">
+          <stop offset="0%"  stop-color="#ffffff"/>
+          <stop offset="35%" stop-color="#dff6ff"/>
+          <stop offset="70%" stop-color="#7fd8ff"/>
+          <stop offset="100%" stop-color="#1e9be0" stop-opacity=".15"/>
+        </radialGradient>
+        <radialGradient id="haloGrad" cx="50%" cy="50%" r="50%">
+          <stop offset="62%" stop-color="#37b6ff" stop-opacity="0"/>
+          <stop offset="82%" stop-color="#37b6ff" stop-opacity=".20"/>
+          <stop offset="100%" stop-color="#37b6ff" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+
+      <circle cx="200" cy="200" r="196" fill="url(#haloGrad)"/>
+
+      <!-- anel externo fino com marcações -->
+      <g class="spin-d">
+        <circle cx="200" cy="200" r="188" fill="none" stroke="rgba(110,210,255,.35)" stroke-width="1.5"/>
+        <circle cx="200" cy="200" r="188" fill="none" stroke="rgba(170,235,255,.9)" stroke-width="4"
+                stroke-dasharray="2 27.45"/>
+      </g>
+      <!-- anel segmentado grosso (o clássico do reator) -->
+      <g class="spin-a">
+        <circle cx="200" cy="200" r="164" fill="none" stroke="rgba(30,110,165,.45)" stroke-width="26"/>
+        <circle cx="200" cy="200" r="164" fill="none" stroke="#4fc6ff" stroke-width="26"
+                stroke-dasharray="72 14.05" opacity=".92"/>
+        <circle cx="200" cy="200" r="164" fill="none" stroke="#c9f1ff" stroke-width="5"
+                stroke-dasharray="72 14.05" opacity=".85"/>
+      </g>
+      <!-- anel médio contra-rotativo -->
+      <g class="spin-b">
+        <circle cx="200" cy="200" r="132" fill="none" stroke="rgba(90,200,255,.55)" stroke-width="3"
+                stroke-dasharray="46 18"/>
+        <circle cx="200" cy="200" r="124" fill="none" stroke="rgba(160,230,255,.8)" stroke-width="9"
+                stroke-dasharray="10 22.4"/>
+      </g>
+      <!-- anel interno rápido -->
+      <g class="spin-c">
+        <circle cx="200" cy="200" r="104" fill="none" stroke="#8fe1ff" stroke-width="4"
+                stroke-dasharray="120 32 40 32" opacity=".9"/>
+        <circle cx="200" cy="200" r="94" fill="none" stroke="rgba(120,215,255,.4)" stroke-width="1.5"/>
+      </g>
+      <!-- núcleo -->
+      <g id="reactorCore">
+        <circle cx="200" cy="200" r="82" fill="url(#coreGrad)"/>
+        <circle cx="200" cy="200" r="82" fill="none" stroke="#bdefff" stroke-width="2" opacity=".8"/>
+        <circle cx="200" cy="200" r="46" fill="#f4fcff" opacity=".95"/>
+      </g>
+    </svg>
+  </div>
+  <div id="ultronFace" class="faceLayer" aria-label="Cara do Ultron">
+    <div class="uring"></div><div class="uring uring2"></div><div class="uring uring3"></div>
+    <div id="ucore">
+      <div class="ueye l"></div><div class="ueye r"></div>
+      <div id="umouth"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    </div>
+  </div>
+
+  <div id="hudFace" class="faceLayer" aria-label="JARVIS HUD holográfico">
+    <div class="hudBg"></div><div class="hudHalo"></div><div class="hudGrid"></div>
+    <div class="beam"></div>
+    <div class="hudRing r0"></div><div class="hudRing r2"></div><div class="hudRing r1"></div><div class="hudRing r3"></div>
+    <div id="hudSphere"><div class="hudGlobe"></div><div class="hudGloss"></div><div class="hudRim"></div><div id="hudName">JARVIS</div><div id="hudSub">Assistente pessoal</div></div>
+    <div class="hudRing r4"></div>
+    <div class="hudParticles" id="hudParticles"></div>
+    <div class="hudReflect"></div>
+    <div class="hudPanel tl">SISTEMAS
+      <div class="bar fill" style="width:82%"></div><div class="bar" style="width:58%"></div>
+      <div class="bar fill" style="width:68%"></div><div class="bar" style="width:40%"></div></div>
+    <div class="hudPanel tr">MENSAGENS
+      <div class="row2"><span class="chk">✉</span><span class="bar fill" style="flex:1"></span></div>
+      <div class="row2"><span class="chk">✉</span><span class="bar" style="flex:1"></span></div>
+      <div class="row2"><span class="chk">✉</span><span class="bar fill" style="flex:1"></span></div></div>
+    <div class="hudPanel bl">TAREFAS
+      <div class="row2"><span class="chk">✓</span><span class="bar fill" style="flex:1"></span></div>
+      <div class="row2"><span class="chk">✓</span><span class="bar fill" style="flex:1"></span></div>
+      <div class="row2"><span class="chk"></span><span class="bar" style="flex:1"></span></div></div>
+    <div class="hudPanel br">VOZ<div id="hudWave"></div></div>
+    <div class="hudFloor"></div><div class="hudFloor f2"></div><div class="hudFloor f3"></div>
+  </div>
+  </div>
+  <div id="name">JARVIS</div>
+  <div id="status">Sistemas em espera</div>
+  <div id="heard"></div>
+  <div id="line" class="show">Toque na tela para me despertar, senhor.</div>
+  <div id="hint">Cérebro NVIDIA · voz de filme</div>
+  <button id="gear" aria-label="Configurações do JARVIS">⚙</button>
+  <div id="panel">
+    <div class="card" id="pinCard">
+      <h2>CONFIGURAÇÕES</h2>
+      <p class="stat" id="pinHint">Digite o PIN para abrir as configurações, senhor.</p>
+      <div id="pinDots"></div>
+      <div class="pad" id="pinPad"></div>
+      <div id="cfgMsg"></div>
+      <button class="big ghost" id="pinCancel">Voltar</button>
+    </div>
+    <div id="cfgBody" style="display:none">
+      <div class="card"><h2>STATUS</h2><div class="stat" id="cfgStatus">—</div></div>
+      <div class="card"><h2>CARA DO JARVIS</h2>
+        <div class="optGrid" id="faceGrid"></div>
+        <label style="margin-top:16px">Cor do HUD (cara JARVIS HUD)</label>
+        <div class="colorGrid" id="colorGrid"></div>
+      </div>
+      <div class="card"><h2>CÉREBRO</h2>
+        <label>Modelo principal</label><select id="cfgModel"></select>
+        <label>Modelo reserva</label><select id="cfgFallback"></select>
+        <label>Trocar a chave NVIDIA (a atual nunca é mostrada)</label>
+        <input type="password" id="cfgKey" autocomplete="off" placeholder="Cole a nova chave nvapi-...">
+        <button class="big ghost" id="cfgKeyBtn">Salvar nova chave</button>
+      </div>
+      <div class="card"><h2>PERSONAGEM</h2>
+        <div id="personaList"></div>
+        <p class="stat" style="margin-top:10px;font-size:13px;opacity:.8">Pica-Pau e narrador de rodeio aqui são inspirados no estilo, sem imitar personagem nem narrador real: só voz e jeito de responder no clima.</p>
+      </div>
+      <div class="card"><h2>VOZ DO JARVIS</h2>
+        <div id="voiceList"></div>
+        <label style="margin-top:18px">Ajuste fino sobre a voz escolhida</label>
+        <label>Tom da voz (mais grave ← → mais agudo): <span id="pitchVal"></span></label>
+        <input type="range" id="cfgPitch" min="-40" max="20" step="2">
+        <label>Velocidade da voz: <span id="rateVal"></span></label>
+        <input type="range" id="cfgRate" min="-40" max="40" step="2">
+        <button class="big ghost" id="cfgVoiceTest">Testar a voz escolhida</button>
+      </div>
+      <div class="card"><h2>ESCUTA</h2>
+        <div class="row"><span class="stat">Escuta contínua</span>
+          <button class="switch" id="cfgCont">—</button></div>
+      </div>
+      <div class="card">
+        <button class="big" id="cfgSave">Salvar configurações</button>
+        <button class="big ghost" id="cfgRestart">Reiniciar o serviço do JARVIS</button>
+        <button class="big ghost" id="cfgClose">Fechar</button>
+        <div id="cfgMsg2"></div>
+      </div>
+    </div>
+  </div>
+
+<script>
+const statusEl = document.getElementById('status');
+const lineEl = document.getElementById('line');
+let awake = false, idx = 0;
+
+/* ---------- Esfera neural dourada (estilo filmes Vingadores) ---------- */
+const cv = document.getElementById('sphere'), ctx = cv.getContext('2d');
+const N = 650, pts = [], links = [];
+for (let i = 0; i < N; i++) {           // distribuição de Fibonacci na esfera
+  const y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = i * 2.399963;
+  pts.push({ x: Math.cos(th) * r, y, z: Math.sin(th) * r, s: Math.random() });
+}
+for (let i = 0; i < N; i++)             // filamentos entre vizinhos próximos
+  for (let j = i + 1; j < N; j++) {
+    const a = pts[i], b = pts[j];
+    const d = (a.x-b.x)**2 + (a.y-b.y)**2 + (a.z-b.z)**2;
+    if (d < 0.055 && Math.random() < 0.55) links.push([i, j]);
+  }
+
+let amp = 0, ampTarget = 0;             // amplitude da voz (real, via WebAudio)
+let analyser = null, audioCtx = null, freqData = null;
+
+function voiceAmplitude() {
+  if (analyser && document.body.classList.contains('speaking')) {
+    analyser.getByteTimeDomainData(freqData);
+    let sum = 0;
+    for (let i = 0; i < freqData.length; i++) { const v = (freqData[i] - 128) / 128; sum += v * v; }
+    return Math.min(1, Math.sqrt(sum / freqData.length) * 3.2);
+  }
+  // fallback (voz do navegador): vibração simulada sincronizada com a fala
+  if (document.body.classList.contains('speaking'))
+    return 0.35 + 0.3 * Math.abs(Math.sin(performance.now() / 130)) * (0.6 + Math.random() * 0.4);
+  return 0;
+}
+
+function draw(now) {
+  const size = cv.clientWidth, dpr = Math.min(devicePixelRatio || 1, 2);
+  if (cv.width !== size * dpr) { cv.width = cv.height = size * dpr; }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, size, size);
+  const listening = document.body.classList.contains('listening');
+  const speaking = document.body.classList.contains('speaking');
+  amp += (voiceAmplitude() - amp) * 0.35;
+  const face = document.body.dataset.face;
+  if (face === 'azul') {
+    const core = document.getElementById('reactorCore');
+    const base = listening ? 1.05 + Math.sin(now / 180) * 0.03 : 1 + Math.sin(now / 900) * 0.025;
+    core.style.transform = 'scale(' + (base + amp * 0.22) + ')';
+    core.style.opacity = 0.9 + amp * 0.1;
+  } else if (face === 'ultron') {
+    const uc = document.getElementById('ucore');
+    uc.style.transform = 'scale(' + (1 + Math.sin(now / 1000) * 0.02 + amp * 0.09) + ')';
+    document.querySelectorAll('#umouth i').forEach((bar, i) => {
+      const h = speaking ? 18 + amp * 78 * (0.45 + 0.55 * Math.abs(Math.sin(now / 95 + i * 1.7)))
+                         : listening ? 30 + Math.sin(now / 220 + i) * 10 : 22;
+      bar.style.height = h + '%';
+    });
+    document.querySelectorAll('.ueye').forEach(e =>
+      e.style.opacity = 0.82 + amp * 0.18 + (listening ? 0.1 : 0));
+  } else if (face === 'hud') {
+    const sph = document.getElementById('hudSphere');
+    const base = listening ? 1.04 + Math.sin(now / 200) * 0.02 : 1 + Math.sin(now / 1100) * 0.018;
+    const par = window._hudPar || {x:0,y:0};
+    sph.style.transform = 'translate(calc(-50% + ' + (par.x*9).toFixed(1) + 'px), calc(-50% + ' + (par.y*7).toFixed(1) + 'px)) scale(' + (base + amp * 0.13) + ')';
+    document.querySelectorAll('#hudWave i').forEach((bar, i) => {
+      const h = speaking ? 14 + amp * 86 * (0.35 + 0.65 * Math.abs(Math.sin(now / 85 + i * 0.9)))
+                : listening ? 26 + Math.sin(now / 240 + i * 0.8) * 16
+                : 16 + Math.sin(now / 700 + i * 0.7) * 7;
+      bar.style.height = Math.max(8, h) + '%';
+    });
+  }
+  if (face !== 'dourada') { requestAnimationFrame(draw); return; }
+
+  const t = now / 1000;
+  const rotY = t * (listening ? 0.55 : 0.16), rotX = Math.sin(t * 0.21) * 0.35;
+  const pulse = 1 + Math.sin(t * (listening ? 3.4 : 1.15)) * (listening ? 0.035 : 0.022)
+                  + amp * 0.16;                       // falando: expande com a voz
+  const R = size * 0.40 * pulse, cx = size / 2, cy = size / 2;
+  const glow = 0.55 + amp * 0.45 + (listening ? 0.18 : 0);
+
+  const halo = ctx.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.55);
+  halo.addColorStop(0, 'rgba(255,170,60,' + (0.20 * glow) + ')');
+  halo.addColorStop(0.6, 'rgba(255,120,10,' + (0.08 * glow) + ')');
+  halo.addColorStop(1, 'rgba(255,100,0,0)');
+  ctx.fillStyle = halo; ctx.fillRect(0, 0, size, size);
+
+  const proj = pts.map(p => {
+    const jitter = speaking ? amp * 0.05 : listening ? 0.012 : 0.004;
+    const jx = Math.sin(t * 7 + p.s * 40) * jitter, jy = Math.cos(t * 6.3 + p.s * 31) * jitter;
+    let x = p.x + jx, y = p.y + jy, z = p.z;
+    let x1 = x * Math.cos(rotY) + z * Math.sin(rotY);
+    let z1 = -x * Math.sin(rotY) + z * Math.cos(rotY);
+    let y1 = y * Math.cos(rotX) - z1 * Math.sin(rotX);
+    let z2 = y * Math.sin(rotX) + z1 * Math.cos(rotX);
+    const persp = 1 / (1.6 - z2 * 0.55);
+    return { sx: cx + x1 * R * persp * 1.35, sy: cy + y1 * R * persp * 1.35,
+             depth: (z2 + 1) / 2, s: p.s };
+  });
+
+  ctx.lineWidth = 1;
+  for (const [i, j] of links) {
+    const a = proj[i], b = proj[j], d = (a.depth + b.depth) / 2;
+    ctx.strokeStyle = 'rgba(255,' + Math.round(140 + d * 70) + ',40,' +
+                      (0.05 + d * 0.30 * glow) + ')';
+    ctx.beginPath(); ctx.moveTo(a.sx, a.sy); ctx.lineTo(b.sx, b.sy); ctx.stroke();
+  }
+  for (const p of proj) {
+    const tw = 0.75 + 0.25 * Math.sin(t * 2.4 + p.s * 50);
+    const r = (0.8 + p.depth * 2.1) * tw * (1 + amp * 0.7);
+    ctx.fillStyle = 'rgba(255,' + Math.round(175 + p.depth * 65) + ',' +
+                    Math.round(70 + p.depth * 110) + ',' + (0.25 + p.depth * 0.75) + ')';
+    ctx.beginPath(); ctx.arc(p.sx, p.sy, r, 0, 6.2832); ctx.fill();
+  }
+  // núcleo
+  const core = ctx.createRadialGradient(cx, cy, 0, cx, cy, R * (0.34 + amp * 0.10));
+  core.addColorStop(0, 'rgba(255,246,220,' + (0.85 * glow) + ')');
+  core.addColorStop(0.45, 'rgba(255,190,90,' + (0.38 * glow) + ')');
+  core.addColorStop(1, 'rgba(255,130,20,0)');
+  ctx.fillStyle = core;
+  ctx.beginPath(); ctx.arc(cx, cy, R * (0.34 + amp * 0.10), 0, 6.2832); ctx.fill();
+
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+
+/* ---------- Voz masculina de filme + cérebro ---------- */
+const phrases = [
+  'À sua disposição, senhor. Como posso ajudar?',
+  'Todos os sistemas operando dentro dos parâmetros, senhor.',
+  'Se me permite a observação, senhor, a bancada está impecável hoje.',
+  'Registrado. Estou sempre à escuta, senhor.'
+];
+
+function pickVoice() {
+  const vs = speechSynthesis.getVoices().filter(v => v.lang && v.lang.toLowerCase().startsWith('pt'));
+  return vs.find(v => /male|mascul|antonio|daniel|felipe|ricardo/i.test(v.name)) || vs[0] || null;
+}
+if ('speechSynthesis' in window) speechSynthesis.onvoiceschanged = pickVoice;
+
+let brainKnown = null, warnedNoBrain = false;
+let cfg = {continuous:true, pitch:0, rate:0, face:'dourada', hudColor:'azul', voice:'antonio-filme', persona:'jarvis'}, cfgToken = null, settingsOpen = false;
+
+function fetchTTS(text) {
+  const ctrl = ('AbortController' in window) ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
+  return fetch('/api/tts', { method:'POST', headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({text}), signal: ctrl ? ctrl.signal : undefined })
+    .then(r => { if (timer) clearTimeout(timer); if (!r.ok) throw new Error('tts'); return r.blob(); })
+    .catch(e => { if (timer) clearTimeout(timer); throw e; });
+}
+
+function playBlob(blob) {
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    let done = false;
+    let finish = () => { if (!done) { done = true; URL.revokeObjectURL(url); resolve(); } };
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      audioCtx.resume();
+      analyser = audioCtx.createAnalyser(); analyser.fftSize = 512;
+      freqData = new Uint8Array(analyser.fftSize);
+      const src = audioCtx.createMediaElementSource(audio);
+      src.connect(analyser); analyser.connect(audioCtx.destination);
+    } catch (e) { analyser = null; }
+    const watchdog = setTimeout(() => { try { audio.pause(); } catch(e){} finish(); }, 25000);
+    const _finish = finish; finish = () => { clearTimeout(watchdog); _finish(); };
+    audio.onended = audio.onerror = finish;
+    audio.play().catch(finish);
+  });
+}
+
+function speakBrowser(text) {
+  return new Promise(resolve => {
+    if (!('speechSynthesis' in window)) return resolve();
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'pt-BR'; u.pitch = 0.72; u.rate = 0.95; u.volume = 1;
+    const v = pickVoice(); if (v) u.voice = v;
+    let done=false; const fin=()=>{if(!done){done=true;resolve();}};
+    setTimeout(()=>{ try{speechSynthesis.cancel();}catch(e){} fin(); }, 20000);
+    u.onend = u.onerror = fin;
+    speechSynthesis.speak(u);
+  });
+}
+
+
+/* ---------- Legenda de filme: entra com a voz, some depois ---------- */
+const heardEl = document.getElementById('heard');
+let subtitleTimer = null, heardTimer = null;
+let subtitleRotate = null;
+function showSubtitle(text) {
+  clearTimeout(subtitleTimer);
+  clearInterval(subtitleRotate);
+  const chunks = subtitleChunks(text);
+  let i = 0;
+  lineEl.textContent = chunks[0];
+  lineEl.classList.add('show');
+  if (chunks.length > 1) {
+    subtitleRotate = setInterval(() => {
+      i += 1;
+      if (i >= chunks.length) { clearInterval(subtitleRotate); return; }
+      lineEl.textContent = chunks[i];
+    }, 2400);
+  }
+}
+function hideSubtitle(delay) {
+  clearTimeout(subtitleTimer);
+  subtitleTimer = setTimeout(() => { clearInterval(subtitleRotate); lineEl.classList.remove('show'); lineEl.textContent=''; }, delay == null ? 3000 : delay);
+}
+function showHeard(text) {
+  clearTimeout(heardTimer);
+  heardEl.textContent = '\u201c' + text + '\u201d';
+  heardEl.classList.add('show');
+  heardTimer = setTimeout(() => heardEl.classList.remove('show'), 4500);
+}
+function subtitleChunks(text) {
+  const parts = String(text).match(/[^.!?…]+[.!?…]+["')\]]*\s*|[^.!?…]+$/g) || [text];
+  const chunks = []; let cur = '';
+  for (const part of parts) {
+    if ((cur + part).length > 105 && cur) { chunks.push(cur.trim()); cur = part; }
+    else cur += part;
+  }
+  if (cur.trim()) chunks.push(cur.trim());
+  return chunks.length ? chunks : [text];
+}
+
+async function speak(text) {
+  document.body.classList.add('speaking'); statusEl.textContent = 'JARVIS';
+  for (const chunk of subtitleChunks(text)) {
+    showSubtitle(chunk);
+    try { await playBlob(await fetchTTS(chunk)); }
+    catch (e) { await speakBrowser(chunk); }
+  }
+  document.body.classList.remove('speaking');
+  hideSubtitle(3000);
+  listen();
+}
+
+// Conversa fluida: o cerebro transmite frase a frase; a primeira ja e falada
+// enquanto o resto ainda esta sendo gerado, com o audio da proxima pre-busca­do.
+async function converse(texto) {
+  document.body.classList.add('speaking'); statusEl.textContent = 'JARVIS';
+  const queue = []; let producerDone = false;
+  showHeard(texto);
+  const producer = (async () => {
+    try {
+      const r = await fetch('/api/chat-stream', { method:'POST',
+        headers:{'Content-Type':'application/json'}, body:JSON.stringify({text:texto}) });
+      if (!r.ok || !r.body) throw new Error('stream');
+      const reader = r.body.getReader(); const dec = new TextDecoder(); let buf = '';
+      while (true) {
+        const {done, value} = await reader.read();
+        if (done) break;
+        buf += dec.decode(value, {stream:true});
+        let i;
+        while ((i = buf.indexOf('\n')) >= 0) {
+          const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+          if (!line) continue;
+          const ev = JSON.parse(line);
+          if (ev.type === 'sentence' && ev.text) {
+            brainKnown = true;
+            queue.push({text: ev.text, audio: fetchTTS(ev.text).catch(() => null)});
+          } else if (ev.type === 'nobrain') {
+            brainKnown = false;
+          }
+        }
+      }
+    } catch (e) { brainKnown = false; }
+    producerDone = true;
+  })();
+  let spoke = false;
+  let stallSince = Date.now();
+  while (!producerDone || queue.length) {
+    if (!queue.length) {
+      if (Date.now() - stallSince > 45000) break;
+      await new Promise(r => setTimeout(r, 60)); continue;
+    }
+    stallSince = Date.now();
+    const item = queue.shift(); spoke = true;
+    showSubtitle(item.text);
+    const blob = await item.audio;
+    if (blob) await playBlob(blob); else await speakBrowser(item.text);
+  }
+  await producer;
+  document.body.classList.remove('speaking');
+  if (!spoke) { await speak(await pensar(texto)); return; }
+  hideSubtitle(3000);
+  listen();
+}
+
+async function pensar(texto) {
+  try {
+    const r = await fetch('/api/chat', { method:'POST',
+      headers:{'Content-Type':'application/json'}, body:JSON.stringify({text:texto}) });
+    const d = await r.json();
+    brainKnown = !!d.brain;
+    if (d.brain && d.reply) return d.reply;
+  } catch (e) { brainKnown = false; }
+  if (!warnedNoBrain) {
+    warnedNoBrain = true;
+    const local = replyLocal(texto);
+    return 'Ainda aguardo minha chave de acesso, senhor. Por ora, respondo com o básico — ' +
+           local.charAt(0).toLowerCase() + local.slice(1);
+  }
+  return replyLocal(texto);
+}
+
+async function pollStatus() {
+  try {
+    const d = await (await fetch('/api/status')).json();
+    if (d.shell_version && d.shell_version !== '2026-12-19-legenda4' &&
+        !document.body.classList.contains('speaking') &&
+        sessionStorage.getItem('jarvisReloadFor') !== d.shell_version) {
+      sessionStorage.setItem('jarvisReloadFor', d.shell_version);
+      location.reload(); return;
+    }
+    brainKnown = !!d.brain;
+    if (d.settings) { cfg = Object.assign(cfg, d.settings); applyFace(cfg.face); applyHudColor(cfg.hudColor); }
+    window._status = d;
+    const box = document.getElementById('setup');
+    if (d.setup && d.code) {
+      document.getElementById('setupCode').textContent = d.code;
+      box.style.display = 'block';
+    } else box.style.display = 'none';
+  } catch (e) {}
+}
+pollStatus(); setInterval(pollStatus, 5000);
+
+function replyLocal(heard) {
+  const t = (heard || '').toLowerCase();
+  if (/hora|horas/.test(t)) {
+    const d = new Date();
+    return 'São ' + d.getHours() + ' horas e ' + d.getMinutes() + ' minutos, senhor.';
+  }
+  if (/quem (é|e) você|seu nome|jarvis/.test(t))
+    return 'Eu sou o JARVIS, senhor. Just A Rather Very Intelligent System — a seu serviço nesta casa.';
+  if (/status|sistemas|como (você|vc) está/.test(t))
+    return 'Rede neural estável, sistemas em espera e ouvidos atentos, senhor. Tudo em ordem.';
+  if (/oi|olá|ola|bom dia|boa tarde|boa noite/.test(t))
+    return 'Boa ' + (new Date().getHours() < 12 ? 'manhã' : new Date().getHours() < 18 ? 'tarde' : 'noite') + ', senhor. Em que posso ser útil?';
+  if (/tchau|dorme|desliga|repouso/.test(t))
+    return 'Como desejar, senhor. Estarei aqui quando precisar.';
+  return phrases[idx++ % phrases.length];
+}
+
+let rec = null;
+function listen() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR || !awake) { statusEl.textContent = 'Toque para falar comigo'; return; }
+  try {
+    rec = new SR();
+    rec.lang = 'pt-BR'; rec.interimResults = false; rec.maxAlternatives = 1;
+    rec.onstart = () => { document.body.classList.add('listening'); statusEl.textContent = 'Escutando'; };
+    rec.onresult = async e => {
+      const heard = e.results[0][0].transcript;
+      document.body.classList.remove('listening');
+      statusEl.textContent = 'Processando';
+      converse(heard);
+    };
+    rec.onerror = e => { document.body.classList.remove('listening');
+      if (cfg.continuous && awake && !settingsOpen && e.error === 'no-speech') {
+        setTimeout(() => { if (!document.body.classList.contains('speaking')) listen(); }, 600);
+      } else statusEl.textContent = 'Toque para falar comigo'; };
+    rec.onend = () => document.body.classList.remove('listening');
+    rec.start();
+  } catch (e) { statusEl.textContent = 'Toque para falar comigo'; }
+}
+
+async function keepAwake() {
+  try { if ('wakeLock' in navigator) await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) keepAwake(); });
+
+async function fullscreen() {
+  try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); } catch (e) {}
+}
+
+
+
+/* ---------- Caras e vozes (configuracoes) ---------- */
+const FACES = [
+  {id:'dourada', name:'Rede neural dourada', desc:'Vingadores'},
+  {id:'azul', name:'Reator arc azul', desc:'Homem de Ferro'},
+  {id:'ultron', name:'Ultron vermelho', desc:'Olhos vermelhos'},
+  {id:'hud', name:'JARVIS HUD', desc:'Holograma + cores'}
+];
+const HUD_COLORS = [
+  {id:'azul', name:'Azul', sw:'radial-gradient(circle,#fff,#9fdcff 40%,#1288d8 75%)'},
+  {id:'dourado', name:'Dourado', sw:'radial-gradient(circle,#fff3d6,#ffbe5a 45%,#c96a00 80%)'},
+  {id:'vermelho', name:'Vermelho', sw:'radial-gradient(circle,#ffe2e2,#ff7a7a 45%,#c40000 80%)'},
+  {id:'verde', name:'Verde', sw:'radial-gradient(circle,#eafff2,#7dffb8 45%,#0a9e4e 80%)'},
+  {id:'roxo', name:'Roxo', sw:'radial-gradient(circle,#f6ecff,#c99aff 45%,#7a2fd0 80%)'},
+  {id:'ciano', name:'Ciano', sw:'radial-gradient(circle,#eafffe,#8ff5f0 45%,#0aa8a2 80%)'}
+];
+function applyHudColor(color) {
+  if (!HUD_COLORS.some(c => c.id === color)) color = 'azul';
+  cfg.hudColor = color;
+  document.body.dataset.hudcolor = color;
+  document.querySelectorAll('#colorGrid .colorCard').forEach(c =>
+    c.classList.toggle('active', c.dataset.color === color));
+}
+function renderColorCards() {
+  const grid = document.getElementById('colorGrid'); grid.innerHTML = '';
+  HUD_COLORS.forEach(c => {
+    const b = document.createElement('button');
+    b.className = 'colorCard' + (cfg.hudColor === c.id ? ' active' : '');
+    b.dataset.color = c.id;
+    b.innerHTML = '<div class="sw" style="background:' + c.sw + ';box-shadow:0 0 16px rgba(255,255,255,.25)"></div>' + c.name +
+      '<span class="badge">' + (cfg.hudColor === c.id ? '● ativa' : '') + '</span>';
+    b.onclick = async ev => { ev.stopPropagation(); applyHudColor(c.id); renderColorCards();
+      if (cfg.face !== 'hud') { applyFace('hud'); renderFaceCards(); }
+      try { await saveCfg(); cfgMsg('Cor do HUD: ' + c.name + ', senhor.', 'cfgMsg2'); }
+      catch (e) { cfgMsg(e.message, 'cfgMsg2'); } };
+    grid.appendChild(b);
+  });
+}
+const VOICES = [
+  {id:'antonio-filme', name:'Antônio — filme', desc:'Masculina grave, tom JARVIS dublado'},
+  {id:'antonio-natural', name:'Antônio — natural', desc:'Masculina sem ajuste de tom'},
+  {id:'antonio-grave', name:'Antônio — grave e lento', desc:'Masculina bem grave, ritmo de filme'},
+  {id:'duarte', name:'Duarte — português de Portugal', desc:'Masculina pt-PT, tom calmo'},
+  {id:'francisca', name:'Francisca — feminina', desc:'Feminina pt-BR, para comparar'},
+  {id:'thalita', name:'Thalita — feminina', desc:'Feminina pt-BR multilíngue'},
+  {id:'picapau', name:'Pica-Pau (inspirado)', desc:'Aguda e rápida de desenho — não é a voz original'},
+  {id:'rodeio', name:'Narrador de rodeio (inspirado)', desc:'Masculina forte e animada de locutor de arena'}
+];
+function applyFace(face) {
+  if (!FACES.some(f => f.id === face)) face = 'dourada';
+  cfg.face = face;
+  document.body.dataset.face = face;
+  document.getElementById('name').textContent = face === 'ultron' ? 'ULTRON' : 'JARVIS';
+  document.getElementById('hint').textContent =
+    face === 'ultron' ? 'Cérebro NVIDIA · olhos vermelhos' : 'Cérebro NVIDIA · voz de filme';
+  document.querySelectorAll('#faceGrid .optCard').forEach(c =>
+    c.classList.toggle('active', c.dataset.face === face));
+}
+(function(){ const w = document.getElementById('hudWave');
+  for (let i = 0; i < 18; i++) w.appendChild(document.createElement('i')); })();
+
+/* HUD profundidade: particulas subindo + parallax suave (toque/inclinacao) */
+(function(){
+  const box = document.getElementById('hudParticles');
+  for (let i = 0; i < 30; i++) {
+    const p = document.createElement('i');
+    const sz = 2 + Math.random() * 3.4;
+    p.style.width = p.style.height = sz.toFixed(1) + 'px';
+    p.style.left = (Math.random() * 100).toFixed(1) + '%';
+    p.style.animationDuration = (9 + Math.random() * 11).toFixed(1) + 's';
+    p.style.animationDelay = (-Math.random() * 16).toFixed(1) + 's';
+    p.style.opacity = (0.35 + Math.random() * 0.65).toFixed(2);
+    box.appendChild(p);
+  }
+  let tx = 0, ty = 0, px = 0, py = 0;
+  const face = document.getElementById('hudFace');
+  addEventListener('pointermove', e => {
+    tx = (e.clientX / innerWidth - 0.5) * 2;
+    ty = (e.clientY / innerHeight - 0.5) * 2;
+  }, {passive:true});
+  addEventListener('deviceorientation', e => {
+    if (e.gamma == null || e.beta == null) return;
+    tx = Math.max(-1, Math.min(1, e.gamma / 26));
+    ty = Math.max(-1, Math.min(1, (e.beta - 42) / 26));
+  }, {passive:true});
+  (function par(){
+    px += (tx - px) * 0.045; py += (ty - py) * 0.045;
+    face.style.setProperty('--px', px.toFixed(3));
+    face.style.setProperty('--py', py.toFixed(3));
+    window._hudPar = {x:px, y:py};
+    requestAnimationFrame(par);
+  })();
+})();
+function renderFaceCards() {
+  const grid = document.getElementById('faceGrid'); grid.innerHTML = '';
+  FACES.forEach(f => {
+    const b = document.createElement('button');
+    b.className = 'optCard' + (cfg.face === f.id ? ' active' : '');
+    b.dataset.face = f.id;
+    b.innerHTML = '<div class="thumb ' + f.id + '"></div>' + f.name +
+      '<span class="badge">' + (cfg.face === f.id ? '● ativo' : f.desc) + '</span>';
+    b.onclick = async ev => { ev.stopPropagation(); applyFace(f.id); renderFaceCards();
+      try { await saveCfg(); cfgMsg('Cara trocada: ' + f.name + ', senhor.', 'cfgMsg2'); }
+      catch (e) { cfgMsg(e.message, 'cfgMsg2'); } };
+    grid.appendChild(b);
+  });
+}
+function renderVoiceCards() {
+  const list = document.getElementById('voiceList'); list.innerHTML = '';
+  VOICES.forEach(v => {
+    const row = document.createElement('div');
+    row.className = 'voiceRow' + (cfg.voice === v.id ? ' active' : '');
+    row.innerHTML = '<div class="vname">' + v.name +
+      (cfg.voice === v.id ? '<span class="badge">● ativa</span>' : '') +
+      '<span class="vdesc">' + v.desc + '</span></div>';
+    const test = document.createElement('button');
+    test.textContent = '▶ Ouvir';
+    test.onclick = async ev => { ev.stopPropagation(); await testVoice(v.id); };
+    row.appendChild(test);
+    row.onclick = async ev => { ev.stopPropagation(); cfg.voice = v.id; renderVoiceCards();
+      try { await saveCfg(); cfgMsg('Voz trocada: ' + v.name + ', senhor.', 'cfgMsg2'); }
+      catch (e) { cfgMsg(e.message, 'cfgMsg2'); } };
+    list.appendChild(row);
+  });
+}
+
+const PERSONAS = [
+  {id:'jarvis', name:'JARVIS — padrão', desc:'Mordomo educado, voz de filme', voice:'antonio-filme'},
+  {id:'picapau', name:'Pica-Pau (inspirado)', desc:'Travesso, risadinha e voz aguda de desenho', voice:'picapau'},
+  {id:'rodeio', name:'Narrador de rodeio (inspirado)', desc:'Animado de arena: segura, peão!', voice:'rodeio'}
+];
+function renderPersonaCards() {
+  const list = document.getElementById('personaList'); list.innerHTML = '';
+  PERSONAS.forEach(p => {
+    const row = document.createElement('div');
+    row.className = 'voiceRow' + (cfg.persona === p.id ? ' active' : '');
+    row.innerHTML = '<div class="vname">' + p.name +
+      (cfg.persona === p.id ? '<span class="badge">● ativo</span>' : '') +
+      '<span class="vdesc">' + p.desc + '</span></div>';
+    const test = document.createElement('button');
+    test.textContent = '▶ Ouvir';
+    test.onclick = async ev => { ev.stopPropagation(); await testVoice(p.voice); };
+    row.appendChild(test);
+    row.onclick = async ev => { ev.stopPropagation();
+      cfg.persona = p.id; cfg.voice = p.voice;
+      renderPersonaCards(); renderVoiceCards();
+      try { await saveCfg();
+        cfgMsg(p.id === 'picapau' ? 'Hehehe! Personagem Pica-Pau ativado, senhor.'
+               : p.id === 'rodeio' ? 'Segura, peão! Narrador de rodeio na arena!'
+                                  : 'JARVIS de volta ao comando, senhor.', 'cfgMsg2'); }
+      catch (e) { cfgMsg(e.message, 'cfgMsg2'); } };
+    list.appendChild(row);
+  });
+}
+async function testVoice(voiceId) {
+  const frase = voiceId === 'rodeio'
+    ? 'Segura, peão! É agora, campeão! Lá vai ele pra arena!'
+    : voiceId === 'picapau'
+    ? 'Hehehe! Boa tarde! Quem é que tá chamando aí?'
+    : 'Boa tarde, senhor. JARVIS à sua disposição. Todos os sistemas operacionais.';
+  try {
+    const r = await fetch('/api/tts', { method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({text:frase, voice:voiceId,
+        pitch:+document.getElementById('cfgPitch').value,
+        rate:+document.getElementById('cfgRate').value}) });
+    if (!r.ok) throw new Error('tts');
+    const url = URL.createObjectURL(await r.blob());
+    const audio = new Audio(url);
+    audio.onended = audio.onerror = () => URL.revokeObjectURL(url);
+    await audio.play();
+  } catch (e) { cfgMsg('Não consegui gerar o teste de voz, senhor.', 'cfgMsg2'); }
+}
+async function saveCfg() {
+  const d = await apiSettings({action:'save',
+    model:document.getElementById('cfgModel').value || cfg.model,
+    fallback:document.getElementById('cfgFallback').value || cfg.fallback,
+    pitch:+document.getElementById('cfgPitch').value,
+    rate:+document.getElementById('cfgRate').value,
+    continuous:!!cfg.continuous, face:cfg.face, hudColor:cfg.hudColor, voice:cfg.voice, persona:cfg.persona});
+  cfg = Object.assign(cfg, d.settings);
+  return d;
+}
+
+/* ---------- Configurações no celular (engrenagem, PIN) ---------- */
+const panel = document.getElementById('panel');
+let pinBuf = '', pinIsNew = false;
+function cfgMsg(t, id) { document.getElementById(id || 'cfgMsg').textContent = t || ''; }
+function renderPin() { document.getElementById('pinDots').textContent = '●'.repeat(pinBuf.length); }
+const pad = document.getElementById('pinPad');
+['1','2','3','4','5','6','7','8','9','⌫','0','OK'].forEach(k => {
+  const b = document.createElement('button'); b.textContent = k;
+  b.onclick = ev => { ev.stopPropagation();
+    if (k === '⌫') pinBuf = pinBuf.slice(0, -1);
+    else if (k === 'OK') return submitPin();
+    else if (pinBuf.length < 8) pinBuf += k;
+    renderPin();
+    if (!pinIsNew && pinBuf.length >= 4 && pinBuf.length === (window._pinLen || 0)) submitPin();
+  };
+  pad.appendChild(b);
+});
+async function apiSettings(payload) {
+  const r = await fetch('/api/settings', { method:'POST',
+    headers:{'Content-Type':'application/json','X-Jarvis-Token':cfgToken || ''},
+    body:JSON.stringify(payload) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.error || 'Erro, senhor.');
+  return d;
+}
+async function submitPin() {
+  if (pinBuf.length < 4) return cfgMsg('PIN de 4 a 8 números, senhor.');
+  try {
+    const d = await apiSettings({action:'login', pin:pinBuf});
+    window._pinLen = pinBuf.length; pinBuf = ''; renderPin();
+    cfgToken = d.token; cfg = Object.assign(cfg, d.settings);
+    document.getElementById('pinCard').style.display = 'none';
+    document.getElementById('cfgBody').style.display = 'block';
+    await loadCfg();
+  } catch (e) { pinBuf = ''; renderPin(); cfgMsg(e.message); }
+}
+async function loadCfg() {
+  const st = window._status || {};
+  document.getElementById('cfgStatus').innerHTML =
+    'Cérebro: <b>' + (st.brain ? 'conectado' : 'aguardando chave') + '</b><br>' +
+    'Modelo ativo: ' + (st.last_model || cfg.model) + '<br>' +
+    'Última resposta: ' + (st.last_reply ? ('“' + st.last_reply + '”' + (st.last_at ? ' às ' + st.last_at : '')) : 'nenhuma ainda') +
+    (st.last_error ? '<br>Último erro da NVIDIA: ' + st.last_error : '');
+  try {
+    const r = await fetch('/api/models', {headers:{'X-Jarvis-Token':cfgToken}});
+    const d = await r.json();
+    const fill = (el, val) => { el.innerHTML = '';
+      d.models.forEach(m => { const o = document.createElement('option');
+        o.value = m.id; o.textContent = m.label + (m.available === false ? ' (fora do catálogo)' : '');
+        el.appendChild(o); });
+      el.value = val; };
+    fill(document.getElementById('cfgModel'), cfg.model);
+    fill(document.getElementById('cfgFallback'), cfg.fallback);
+  } catch (e) {}
+  renderFaceCards(); renderColorCards(); renderVoiceCards(); renderPersonaCards();
+  const pitch = document.getElementById('cfgPitch'), rate = document.getElementById('cfgRate');
+  pitch.value = cfg.pitch; rate.value = cfg.rate;
+  const upd = () => { document.getElementById('pitchVal').textContent = pitch.value + ' Hz';
+                      document.getElementById('rateVal').textContent = rate.value + '%'; };
+  pitch.oninput = rate.oninput = upd; upd();
+  const cont = document.getElementById('cfgCont');
+  const updCont = () => { cont.textContent = cfg.continuous ? 'Ligada' : 'Desligada';
+                          cont.classList.toggle('on', !!cfg.continuous); };
+  cont.onclick = ev => { ev.stopPropagation(); cfg.continuous = !cfg.continuous; updCont(); };
+  updCont();
+}
+function openPanel() {
+  settingsOpen = true; pinBuf = ''; renderPin(); cfgMsg(''); cfgMsg('', 'cfgMsg2');
+  document.getElementById('cfgBody').style.display = 'none';
+  document.getElementById('pinCard').style.display = 'block';
+  pinIsNew = !(window._status && window._status.settings && window._status.settings.pin_set);
+  document.getElementById('pinHint').textContent = pinIsNew
+    ? 'Primeira abertura: crie um PIN de 4 a 8 números e toque OK, senhor.'
+    : 'Digite o PIN para abrir as configurações, senhor.';
+  panel.style.display = 'block';
+  if (rec) try { rec.stop(); } catch (e) {}
+}
+function closePanel() { settingsOpen = false; panel.style.display = 'none'; }
+document.getElementById('gear').addEventListener('click', ev => { ev.stopPropagation(); openPanel(); });
+let pressTimer = null;
+document.getElementById('gear').addEventListener('touchstart', () => {
+  pressTimer = setTimeout(openPanel, 700); }, {passive:true});
+document.getElementById('gear').addEventListener('touchend', () => clearTimeout(pressTimer));
+panel.addEventListener('click', ev => ev.stopPropagation());
+document.getElementById('pinCancel').onclick = closePanel;
+document.getElementById('cfgClose').onclick = closePanel;
+document.getElementById('cfgSave').onclick = async () => {
+  try { await saveCfg(); cfgMsg('Configurações salvas, senhor.', 'cfgMsg2'); }
+  catch (e) { cfgMsg(e.message, 'cfgMsg2'); }
+};
+document.getElementById('cfgKeyBtn').onclick = async () => {
+  const el = document.getElementById('cfgKey');
+  try { await apiSettings({action:'key', key:el.value.trim()}); el.value = '';
+        cfgMsg('Chave nova guardada e cérebro conectado, senhor.', 'cfgMsg2'); pollStatus();
+  } catch (e) { cfgMsg(e.message, 'cfgMsg2'); }
+};
+document.getElementById('cfgVoiceTest').onclick = () => testVoice(cfg.voice);
+document.getElementById('cfgRestart').onclick = async () => {
+  try { await apiSettings({action:'restart'});
+        cfgMsg('Reiniciando o serviço, senhor. Alguns segundos.', 'cfgMsg2');
+        setTimeout(() => location.reload(), 4000);
+  } catch (e) { cfgMsg(e.message, 'cfgMsg2'); }
+};
+
+document.body.addEventListener('click', () => {
+  if (settingsOpen) return;
+  keepAwake(); fullscreen();
+  if (!awake) {
+    awake = true;
+    const h = new Date().getHours();
+    speak((h < 12 ? 'Bom dia' : h < 18 ? 'Boa tarde' : 'Boa noite') +
+          ', senhor. JARVIS à sua disposição. Todos os sistemas operacionais.');
+    return;
+  }
+  if (document.body.classList.contains('speaking')) return;
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (SR) listen(); else speak(replyLocal(''));
+});
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); document.body.click(); }
+});
+</script>
+
+<div id="waking">
+  <div class="orb"></div>
+  <h1>JARVIS</h1>
+  <p>Acordando, senhor… um instante enquanto meus sistemas sobem.</p>
+</div>
+<script>
+(function () {
+  var waking = document.getElementById('waking');
+  waking.addEventListener('click', function (e) { e.stopPropagation(); });
+  var wasDown = false;
+  function check() {
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 2500) : null;
+    fetch('/api/status', ctrl ? { signal: ctrl.signal } : {})
+      .then(function (r) { if (!r.ok) throw new Error('down'); return r.json(); })
+      .then(function () {
+        if (timer) clearTimeout(timer);
+        if (wasDown) { location.reload(); return; }
+        waking.style.display = 'none';
+      })
+      .catch(function () {
+        wasDown = true;
+        waking.style.display = 'flex';
+        setTimeout(check, 3000);
+      });
+  }
+  check();
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/sw.js?v=2026-12-19-legenda4').then(function (reg) { reg.update(); }).catch(function () {});
+      var reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (reloaded) return; reloaded = true; location.reload();
+      });
+    });
+  }
+})();
+</script>
+</body>
+</html>
